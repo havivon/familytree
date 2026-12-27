@@ -1,0 +1,14 @@
+const {chromium}=require('playwright'),fs=require('fs');const D=require('path').join(require('os').tmpdir(),'ilan-');let ok=0,bad=0;const T=(n,c,x='')=>{c?ok++:bad++;if(!c||process.argv[2])console.log(c?'✓':'✗ FAIL',n,x)};
+(async()=>{const b=await chromium.launch(),c=await b.newContext({viewport:{width:1366,height:820},acceptDownloads:true}),p=await c.newPage();const E=[];p.on('pageerror',e=>E.push(e.stack));p.on('console',m=>m.type()==='error'&&E.push(m.text()));const U='file://'+require('path').resolve(__dirname,'../index.html');
+await p.goto(U);await p.waitForTimeout(900);
+const n=()=>p.evaluate(()=>Object.keys(window.eval('T').people).length);
+// ייצוא בפועל
+await p.evaluate(()=>window.eval('load(sample())'));fs.mkdirSync(D+'out',{recursive:true});
+const ex=async(f,o={})=>{await p.click('#bExport');await p.locator(`input[name=xf][value=${f}]`).check({force:true});for(const k in o)await p.selectOption('#'+k,o[k]);await p.waitForTimeout(350);const[d]=await Promise.all([p.waitForEvent('download',{timeout:120000}),p.click('#xGo')]);const t=D+'out/'+f+(o.xP||'')+(o.xM||'')+'.'+d.suggestedFilename().split('.').pop();await d.saveAs(t);await p.waitForTimeout(200);const z=fs.statSync(t).size;T('ייצוא '+f+' '+JSON.stringify(o),z>500,d.suggestedFilename()+' '+z);console.log(d.suggestedFilename(),(z/1024|0)+'KB');return t};
+await ex('ged');await ex('csv');await ex('json');const h=await ex('html');
+const v=await c.newPage();v.on('pageerror',e=>E.push('viewer '+e.stack));await v.goto('file://'+h);await v.waitForTimeout(900);T('עמוד לשיתוף נפתח במצב צפייה',await v.evaluate(()=>document.body.classList.contains('ro')&&document.querySelectorAll('[data-pid]').length===31&&getComputedStyle(document.getElementById('bUndo')).display==='none'));await v.click('[data-pid=noam]');await v.screenshot({path:D+'viewer.png'});await v.close();
+// ייבוא
+await p.setInputFiles('#file',D+'out/ged.ged');await p.waitForTimeout(600);T('ייבוא GEDCOM מקובץ',await n()===31);
+const he=Buffer.from([...'0 HEAD\r\n1 CHAR ANSI\r\n0 @I1@ INDI\r\n1 NAME '].map(x=>x.charCodeAt(0)).concat([0xe3,0xe5,0xe3],[...' /'].map(x=>x.charCodeAt(0)),[0xeb,0xe4,0xef],[...'/\r\n1 SEX M\r\n1 BIRT\r\n2 DATE BET 1900 AND 1905\r\n0 TRLR\r\n'].map(x=>x.charCodeAt(0))));fs.writeFileSync(D+'out/old.ged',he);await p.setInputFiles('#file',D+'out/old.ged');await p.waitForTimeout(500);T('GEDCOM ישן בקידוד Windows-1255',(await p.textContent('#world')).includes('דוד כהן'));
+fs.writeFileSync(D+'out/junk.csv','שלום');await p.setInputFiles('#file',D+'out/junk.csv');await p.waitForTimeout(300);T('קובץ לא תקין לא הורס את האילן',await n()===1&&await p.isVisible('dialog'));
+T('בלי שגיאות JS',!E.length,E.slice(0,4).join('\n'));console.log(`עברו ${ok}, נכשלו ${bad}`);await b.close()})().catch(e=>{console.error(e);process.exit(1)})
