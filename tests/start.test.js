@@ -1,5 +1,6 @@
 // פתיחה ראשונה נקייה, עץ לדוגמה רק בלחיצה, וחזרה ממנו בלי לגעת באילנות של המשתמש
 const {chromium}=require('playwright'),SHOT=process.env.SHOT;let ok=0,bad=0;const T=(n,c,x='')=>{c?ok++:bad++;if(!c||process.argv[2])console.log(c?'✓':'✗ FAIL',n,x)};
+const trees=async p=>{if(await p.isVisible('#bTrees'))return p.click('#bTrees');await p.click('#bMenu');await p.click('#menu [data-do=trees]')};
 (async()=>{const b=await chromium.launch(),E=[],U='file://'+require('path').resolve(__dirname,'../index.html');
 const run=async(w,h,m)=>{const c=await b.newContext({viewport:{width:w,height:h},isMobile:m,hasTouch:m}),p=await c.newPage();p.on('pageerror',e=>E.push(e.stack));const L=n=>`${n} ${w}×${h}`,go=async()=>{await p.goto(U);await p.waitForTimeout(700)},cards=()=>p.locator('#world [data-pid]').count(),shot=n=>SHOT&&p.screenshot({path:`${SHOT}${n}_${w}.png`}),
  out=()=>p.evaluate(()=>[...document.querySelectorAll('#empty button,#empty p,#empty h2,header button,#sample button')].filter(e=>e.offsetParent).filter(e=>{const r=e.getBoundingClientRect();return r.left<0||r.right>innerWidth+.5||r.top<0||r.bottom>innerHeight+.5}).map(e=>e.textContent));
@@ -11,7 +12,7 @@ const run=async(w,h,m)=>{const c=await b.newContext({viewport:{width:w,height:h}
  await p.click('#empty [data-do=demo]');await p.waitForTimeout(200);await p.click('[data-do=demoEnd]');await p.waitForTimeout(200);T(L('סגירת הדוגמה חוזרת למסך ההתחלה'),await welcome());
  await p.click('#empty [data-do=demo]');await p.waitForTimeout(200);await p.click('#bStart');await p.fill('#aG','דנה');await p.fill('#aS','כרמי');await p.click('#ok');await p.waitForTimeout(600);T(L('אילן חדש מתוך הדוגמה'),await cards()===1);
  await p.keyboard.press('Escape');await p.click('#bMenu');await p.click('#menu [data-do=demo]');await p.waitForTimeout(300);T(L('הדוגמה מהתפריט'),await cards()>20);await p.click('[data-do=demoEnd]');await p.waitForTimeout(300);T(L('חזרה לאילן שלי'),await cards()===1&&await p.inputValue('#treeName')==='משפחת כרמי');
- await p.click('#bTrees');await p.waitForTimeout(200);T(L('רק האילן שלי ברשימה'),await p.locator('[data-open]').count()===1,await p.locator('[data-open]').count());await p.keyboard.press('Escape');
+ await trees(p);await p.waitForTimeout(200);T(L('רק האילן שלי ברשימה'),await p.locator('[data-open]').count()===1,await p.locator('[data-open]').count());await p.keyboard.press('Escape');
  await p.reload();await p.waitForTimeout(700);T(L('כניסה חוזרת פותחת את האילן שלי'),await cards()===1);
  await p.click('#world [data-pid]');await p.waitForTimeout(200);await p.evaluate(()=>(0,eval)('del()'));await p.waitForTimeout(200);T(L('אחרי מחיקת כולם אפשר לבטל'),await p.isVisible('#bUndo')&&await p.isEnabled('#bUndo'));await p.click('#bUndo');T(L('הביטול מחזיר'),await cards()===1);
  await p.setInputFiles('#file',{name:'משפחה.xlsx',mimeType:'application/octet-stream',buffer:Buffer.from('PK\x03\x04')});await p.waitForTimeout(200);T(L('קובץ אקסל: הסבר ברור'),(await p.textContent('#dlg')).includes('CSV UTF-8'));await c.close();
