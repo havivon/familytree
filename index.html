@@ -129,7 +129,7 @@ td{padding:8px 12px;border-top:1px solid var(--rule)}tbody tr{cursor:pointer}tbo
 .line{display:flex;gap:12px;align-items:baseline;border-top:1px solid var(--rule);width:100%;justify-content:flex-start;text-align:start;white-space:normal;padding:9px 4px;border-radius:0}.line:hover{background:var(--tint)}.line>:first-child{flex:none;width:92px;color:var(--acc);font-weight:700}
 .bar2{display:grid;grid-template-columns:104px minmax(0,1fr) 30px;gap:10px;align-items:center;padding:4px 0}.bar2 i{height:16px;background:var(--leaf);border-start-end-radius:8px;border-end-end-radius:8px;display:block}
 .wrap{max-width:1240px;margin:0 auto}.wrap h2{font-size:34px}.wrap h3{font-size:22px;margin-bottom:6px}
-#empty{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;gap:14px;padding:20px;z-index:4}#empty .pic{position:relative;width:min(300px,60vw);aspect-ratio:570/440}.pic svg{position:absolute;inset:0;width:100%;height:100%}[data-pid]{transform-box:fill-box;transform-origin:center}@media(max-height:640px){#empty{gap:9px;padding:10px 16px}#empty .pic{width:120px}}
+#empty{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;gap:14px;padding:20px;z-index:4}#empty .pic{position:relative;width:min(480px,88vw,58vh);aspect-ratio:570/440}.pic svg{position:absolute;inset:0;width:100%;height:100%}[data-pid]{transform-box:fill-box;transform-origin:center}@media(max-height:640px){#empty{gap:9px;padding:10px 16px}#empty .pic{width:min(200px,36vh)}}
 .ro .edit{display:none!important}
 .lbl{display:inline}
 .sw{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:5px}.sw label{position:relative;text-align:center;font-size:14px;color:var(--soft)}.sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}.sw i{display:block;height:44px;border-radius:10px;margin-bottom:3px;border:3px solid var(--panel);outline:1.5px solid var(--rule);background:linear-gradient(hsl(var(--h) calc(44%*var(--s)) 22%) 50%,hsl(var(--h) calc(38%*var(--s)) 90%) 0)}.sw input:checked+i{outline:3px solid var(--acc)}.sw input:checked~span{color:var(--ink);font-weight:700}.sw input:focus-visible+i{outline:3px solid var(--ink)}
@@ -143,11 +143,11 @@ aside{position:absolute;inset:auto 0 0 0;width:auto;height:62%;z-index:20;border
 @media(max-width:560px){body:not(.mt) #bTrees{display:none}header{padding:6px 8px;gap:0;flex-wrap:wrap}#treeName{flex:1;font-size:20px;width:100px}.find{order:9;flex:1 0 100%;max-width:none;margin:4px 0 2px}body.po #sample{display:none}#sample{padding-inline:12px;flex-wrap:nowrap}#sample span{flex:1}#sample .lng{display:none}.smp.po #stage{top:0;height:100%}
 #bRedo,#bKin{display:none}.stack thead{display:none}.stack tr{display:grid;padding:10px 12px}.stack td{border:0;padding:2px 0}.stack td+td::before{content:attr(data-l);display:inline-block;width:74px;color:var(--soft)}.stack td:empty{display:none}.stack tr+tr{border-top:1px solid var(--rule)}aside .body{padding-inline:16px}}
 .pic .fall{inset:auto;top:46%;width:6%;height:auto;opacity:0;pointer-events:none}.pic .f0{left:22%}.pic .f1{left:68%}.pic .f2{left:44%}
-.live .k1,.live .k3{transform-origin:50% 72%;animation:sway 7s ease-in-out infinite alternate;will-change:transform}.live .k1{animation-duration:9s;animation-delay:-3s}
+.live .k1,.live .k3{transform-origin:50% 72%;animation:sway 5.5s ease-in-out infinite alternate;will-change:transform}.live .k1{animation-duration:7s;animation-delay:-2.5s}
 .live .fall{animation:fall 13s linear 3s infinite}.live .f1{animation-duration:17s;animation-delay:7s}.live .f2{animation-duration:19s;animation-delay:12s}
-.first{animation:sprout .9s cubic-bezier(.2,.9,.3,1.1) backwards;transform-origin:50% 96%}
-@keyframes sway{from{transform:rotate(-1.3deg) skewX(-.7deg)}to{transform:rotate(1.3deg) skewX(.7deg)}}
-@keyframes sprout{from{opacity:0;transform:scale(.55)}}
+.first{animation:sprout 2.6s cubic-bezier(.22,.8,.3,1) backwards;transform-origin:50% 96%}
+@keyframes sway{from{transform:rotate(-2.4deg) skewX(-1.5deg)}to{transform:rotate(2.4deg) skewX(1.5deg)}}
+@keyframes sprout{0%{opacity:0;transform:scale(.25)}35%{opacity:1}}
 @keyframes fall{0%{opacity:0;transform:translate(0,0) rotate(20deg)}6%{opacity:.95}18%{transform:translate(90%,260%) rotate(110deg)}30%{transform:translate(-60%,560%) rotate(35deg)}40%{opacity:.95;transform:translate(40%,860%) rotate(150deg)}48%,100%{opacity:0;transform:translate(30%,900%) rotate(165deg)}}
 @media(prefers-reduced-motion:no-preference){button,.fmt span{transition:background .15s,filter .15s}aside{animation:in .18s ease-out}@keyframes in{from{opacity:.4;transform:translateY(8px)}}}
 #print{display:none}
