@@ -195,14 +195,14 @@ aside{position:absolute;inset:auto 0 0 0;width:auto;height:62%;z-index:20;border
 'use strict';
 /* ───────── מילון עברית–אנגלית ───────── */
 const EN_D={
+"הצאצאים של {0}: {1} מתוך {2}":"Descendants of {0}: {1} of {2}",
+"ההורים והסבים של {0}: {1} מתוך {2}":"Ancestors of {0}: {1} of {2}",
+"לראש המשפחה":"From the top",
 "נצר":"Netzer",
-"רק צאצאים ובני זוג: {0} מתוך {1}":"Descendants and partners only: {0} of {1}",
 "מה המניפה מציגה":"What the fan shows",
 "ילדים ונכדים":"Children",
 "הורים וסבים":"Ancestors",
 "אנימציות":"Animations",
-"רק צאצאים: {0} מתוך {1}":"Descendants only: {0} of {1}",
-"רק הורים וסבים: {0} מתוך {1}":"Direct ancestors only: {0} of {1}",
 "כל המשפחה":"Whole family",
 "האילנות והקבצים":"Trees and files",
 "הגדרות":"Settings",
@@ -783,7 +783,7 @@ const yTxt=(d,cal)=>{if(!d)return'';let s;if(cal==='h')s=d.cal==='h'?hY(d.y):d.d
 
 /* ───────── מודל ───────── */
 let T=null,sel=null,RO=false,hist=[],fut=[];
-const VIEW0={mode:'family',hor:{pedigree:true},up:3,down:4,coll:true,line:'branch',card:'card',color:'sex',theme:'auto',cal:'both',dates:'years',zl:!EN,extra:'heb',fan:5,fanDir:'auto'};
+const VIEW0={mode:'family',hor:{pedigree:true},up:3,down:4,coll:true,line:'branch',card:'card',color:'sex',theme:'auto',cal:'both',dates:'years',zl:!EN,extra:'heb',fan:5,fanDir:'auto',top:''};
 // ברירות המחדל לאילן חדש, מההגדרות
 const defs=()=>{try{const d=JSON.parse(localStorage.getItem('ilan.def'))||{},o={};if(['both','g','h'].includes(d.cal))o.cal=d.cal;if(typeof d.zl==='boolean')o.zl=d.zl;return o}catch{return{}}};
 const newTree=(name=_('המשפחה שלי'))=>({v:1,id:uid('t'),name,people:{},unions:{},focus:null,fold:{},view:{...clone(VIEW0),...defs()},made:Date.now()});
@@ -801,6 +801,9 @@ function index(t){const up={},as={};for(const p in t.people){up[p]=[];as[p]=[]}
  for(const u of Us(t)){for(const s of[u.a,u.b])if(s&&as[s])as[s].push(u);for(const k of u.kids)if(up[k.id])up[k.id].push(u)}
  for(const p in as)as[p].sort((x,y)=>(dKey(x.date)??9e9)-(dKey(y.date)??9e9));
  for(const p in up)up[p].sort((x,y)=>rank(x,p)-rank(y,p));return{up,as}}
+const hasKids=(t,ix,id)=>!!ix.as[id]?.some(u=>u.kids.some(k=>t.people[k.id]));
+// ראש תצוגת הצאצאים: מי שנבחר בלחיצה כפולה, ואם לא נבחר, האב הקדמון שממנו רואים הכי הרבה אנשים
+function descRoot(t,ix,auto){const v=t.view;if(!auto&&v.top&&t.people[v.top]&&hasKids(t,ix,v.top))return v.top;let best=t.focus,bn=0;for(const[id,x]of ancestors(ix,t.focus)){if(!t.people[id]||x.n>v.down)continue;const S=new Set([id]);let a=[id];for(let g=0;a.length;g++){const nx=[];for(const p of a)for(const u of ix.as[p]){const s=other(u,p);if(s&&t.people[s])S.add(s);if(g<v.down)for(const k of u.kids)if(t.people[k.id]&&!S.has(k.id)){S.add(k.id);nx.push(k.id)}}a=nx}if(S.size>bn){bn=S.size;best=id}}return best}
 const relOf=(u,p)=>u.kids.find(k=>k.id===p)?.rel||'birth';
 const rank=(u,p)=>({birth:0,adopted:1,foster:2,step:3})[relOf(u,p)];
 const other=(u,p)=>u.a===p?u.b:u.a;
@@ -985,8 +988,10 @@ function avatar(p,x,y,r,cl,id){if(p.photo)return`<clipPath id="${id}"><circle cx
  const s=((p.given||'')[0]||'')+((p.surname||'')[0]||'');return`<circle cx="${x}" cy="${y}" r="${r}" fill="${cl[0]}"/>`+txt(x,y+r*.3,s||'?',{f:FN,z:r*.86,w:700,c:cl[1],a:'middle'})}
 const lifeTxt=(p,cal,mode)=>{const f=d=>mode==='full'&&d?(d.q?CA:'')+(cal==='h'?inH(d)||inG(d):d.cal==='g'||d.d?(()=>{const g=d.cal==='g'?d:f2g(dF(d));return EN?gTxt(g,GMS):g.d?`${g.d}.${g.m}.${g.y}`:g.m?`${g.m}.${g.y}`:''+g.y})():inH(d)):yTxt(d,cal);const b=f(p.birth),d=f(p.death);return b&&d?`${b} – ${d}`:b?(isDead(p)?`${b} – ?`:EN?`Born ${b}`:`נולד${p.sex==='f'?'ה':p.sex==='m'?'':'/ה'} ${b}`):d?EN?`Died ${d}`:`נפטר${p.sex==='f'?'ה':p.sex==='m'?'':'/ה'} ${d}`:''};
 let SID=0;
+// בטלפון הצאצאים זה מתחת לזה, כדי שכולם ייכנסו למסך. כפתור הכיוון גובר
+const horOf=(t,kind,still)=>!!(t.view.hor[kind]??(!still&&kind==='descendants'&&innerWidth<700&&innerHeight>innerWidth));
 function sceneTree(t,ix,kind,o){const sid=++SID;
- const v=t.view,hor=!!v.hor[kind],S=CARD[v.card]||CARD.card,c=theme(o.theme||v.theme),root=t.focus,W=hor?S.h:S.w,D=hor?S.w:S.h,VG=(hor?86:92)*(o.vg||1),ST=D+VG;
+ const v=t.view,hor=horOf(t,kind,o.still),S=CARD[v.card]||CARD.card,c=theme(o.theme||v.theme),root=kind==='descendants'?descRoot(t,ix):t.focus,W=hor?S.h:S.w,D=hor?S.w:S.h,VG=(hor?86:92)*(o.vg||1),ST=D+VG;
  const L=layout(t,ix,root,{kind,W,GC:hor?26:38,GX:(hor?16:24)*(o.gx||1),GB:(hor?30:50)*(o.gx||1),up:kind==='descendants'?0:v.up,down:kind==='pedigree'?0:v.down,coll:kind==='family'&&v.coll,solo:kind==='pedigree'});
  const X=(b,d)=>hor?[-RT*d,b]:[-RT*b,d],pt=(b,d)=>X(b,d).map(z=>z.toFixed(1)).join(' ');
  for(const l of L.links)if(l.t==='pair'&&!l.low&&l.at.k==='mid'){const a=Math.min(l.a.x,l.b.x),b=Math.max(l.a.x,l.b.x);if(L.nodes.some(n=>n.r===l.a.r&&n.x>a+2&&n.x<b-2)){l.low=1;l.at.k='low';l.at.i=.5;}}
@@ -1014,7 +1019,7 @@ function sceneTree(t,ix,kind,o){const sid=++SID;
  const sn=Object.values(t.people).map(p=>p.maiden||p.surname||'').filter(Boolean),top=[...new Set(sn)].sort((a,b)=>sn.filter(x=>x===b).length-sn.filter(x=>x===a).length||(a<b?-1:1));
  let i=0;for(const n of L.nodes){const p=t.people[n.p],[x,y]=X(n.x,n.r*ST);
   const cl=v.color==='gen'?HUES[((n.r%8)+8)%8]:v.color==='name'?HUES[Math.max(0,top.indexOf(p.maiden||p.surname||''))%8]:v.color==='none'?SEX.u:SEX[p.sex]||SEX.u;
-  cards+=card(t,p,x,y,S,cl,c,v,`c${sid}_${i++}`,{n,sel:!o.still&&n.p===sel,foc:n.p===root&&!o.still,still:o.still});
+  cards+=card(t,p,x,y,S,cl,c,v,`c${sid}_${i++}`,{n,sel:!o.still&&n.p===sel,foc:n.p===root&&!o.still&&kind!=='descendants',still:o.still});
   if(!o.still){const hid=new Set();for(const u of ix.up[n.p]){for(const s of[u.a,u.b,...(kind==='pedigree'?[]:u.kids.map(k=>k.id))])if(s&&t.people[s]&&!shown.has(s))hid.add(s)}if(kind!=='pedigree')for(const u of ix.as[n.p]){const s=other(u,n.p);if(s&&!shown.has(s))hid.add(s);if(!t.fold[u.id])for(const k of u.kids)if(t.people[k.id]&&!shown.has(k.id))hid.add(k.id)}
    if(hid.size&&!(n.p===sel&&!RO))ui+=btn(EN?x+S.w/2-12:x-S.w/2+12,y-S.h/2,'+'+hid.size,`data-act="focus" data-id="${n.p}"`,_('עוד {0} קרובים. מעבר לאילן של {1}',hid.size,full(p)),c);
    if(n.p===sel&&!RO&&!n.dup){const pill=(dx,dy,k,l)=>{const w=tw(l,'700 14px '+FU)+36;return[w,()=>`<g data-act="add" data-kind="${k}" data-id="${n.p}" role="button" tabindex="0" aria-label="${_('הוספת {0}',l)}"><rect x="${dx-w/2}" y="${dy-16}" width="${w}" height="32" rx="16" fill="${c.acc}"/>${txt(dx,dy+5,'+ '+l,{f:FU,z:14,w:700,c:c.ink===TH.night.ink?'#22070c':'#fff',a:'middle'})}</g>`]};
@@ -1022,7 +1027,7 @@ function sceneTree(t,ix,kind,o){const sid=++SID;
     ui+=hor?grp(x+RT*S.w/2,y,[['parent',_('הורה')],['sibling',_('אח/ות')]],RT)+grp(x-RT*S.w/2,y,[['child',_('ילד/ה')],['partner',_('בן/בת זוג')]],-RT):grp(x,y-S.h/2,[['parent',_('הורה')],['sibling',_('אח/ות')]],0)+grp(x,y+S.h/2,[['child',_('ילד/ה')],['partner',_('בן/בת זוג')]],0)}}}
  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const n of L.nodes){const[x,y]=X(n.x,n.r*ST);x0=Math.min(x0,x-S.w/2);x1=Math.max(x1,x+S.w/2);y0=Math.min(y0,y-S.h/2);y1=Math.max(y1,y+S.h/2)}
  const pos=new Map();for(const n of L.nodes)if(!pos.has(n.p)||!n.dup)pos.set(n.p,X(n.x,n.r*ST));
- return{svg:`<g direction="${DIR}">${o.still?lines+leaves+dots+cards+ui:`<g class="ln">${lines}${leaves}${dots}</g>${cards}<g class="ln">${ui}</g>`}</g>`,box:[x0-24,y0-24,x1-x0+48,y1-y0+48],shown,pos,bg:c.bg,c,nodes:L.nodes}}
+ return{svg:`<g direction="${DIR}">${o.still?lines+leaves+dots+cards+ui:`<g class="ln">${lines}${leaves}${dots}</g>${cards}<g class="ln">${ui}</g>`}</g>`,box:[x0-24,y0-24,x1-x0+48,y1-y0+48],shown,pos,bg:c.bg,c,nodes:L.nodes,root}}
 const btn=(x,y,s,a,l,c)=>{const w=Math.max(28,tw(s,'700 13px '+FU)+14);return`<g ${a} role="button" tabindex="0" aria-label="${esc(l)}"><title>${esc(l)}</title><rect x="${x-w/2}" y="${y-13}" width="${w}" height="26" rx="13" fill="${c.leaf}"/>${txt(x,y+4.5,'\u200e'+s,{f:FU,z:13,w:700,c:c===TH.night?'#101810':'#fff',a:'middle'})}</g>`};
 function card(t,p,x,y,S,cl,c,v,id,o){const L=x-S.w/2,T0=y-S.h/2,R=x+S.w/2;let s='';const life=lifeTxt(p,v.cal==='h'?'h':'g',v.dates),living=isLiving(p);
  const N=nm(p,t),third=v.extra==='heb'?(v.cal==='both'?[p.birth,p.death].map(d=>v.dates==='full'?(d&&(d.d||d.cal==='h')?inH(d):''):yTxt(d,'h')).filter(Boolean).join(' – '):''):v.extra==='job'?p.occupation:v.extra==='place'?(p.birthPlace||p.residence):v.extra==='kin'?p.id===t.focus?'':cap(kin(t,IXof(t),t.focus,p.id)?.term||''):v.extra==='maiden'&&p.maiden?_('לבית {0}',p.maiden):'';
@@ -1062,7 +1067,7 @@ function sceneFanDown(t,ix,o){const v=t.view,c=theme(o.theme||v.theme),G=clamp(v
   const U=L.flatMap(q=>q.n.us.filter(u=>u.s).map(u=>[u,q]));if(U.length&&!(g===0&&duo)){const mn=Math.min(...U.map(([u])=>u.x[1]-u.x[0]))*FAS,w=mn*(r+25)<74?84:46,r1=r+2,r2=r1+w;for(const[u,q]of U){const p=t.people[u.s];sector(p,r1,r2,...ang(...u.x),col(p,g,q.i))}r=r2}});
  const R=r,q=R0-3;if(duo){const p2=t.people[root.us[0].s];for(const[p,k]of[[P0,-1],[p2,1]])cell(p,`M${-q} ${k*1.5}A${q} ${q} 0 0 ${k<0?1:0} ${q} ${k*1.5}Z`,0,k*36,0,label(p,136,62,21).ln,col(p,0,0))}
  else cell(P0,`M${-q} 0A${q} ${q} 0 0 1 ${q} 0A${q} ${q} 0 0 1 ${-q} 0Z`,0,0,0,label(P0,146,90,23).ln,[c.card,c.ink]);
- return{svg:`<g direction="${DIR}">${s}${top.join('')}</g>`,box:[-R-20,-R-20,2*R+40,R+Math.max(R0,R*Math.sin(20*Math.PI/180))+44],shown,pos,bg:c.bg,c,dir:'down'}}
+ return{svg:`<g direction="${DIR}">${s}${top.join('')}</g>`,box:[-R-20,-R-20,2*R+40,R+Math.max(R0,R*Math.sin(20*Math.PI/180))+44],shown,pos,bg:c.bg,c,dir:'down',root:root.id}}
 function sceneFan(t,ix,o){if(fanDir(t,ix)==='down')return sceneFanDown(t,ix,o);const v=t.view,c=theme(o.theme||v.theme),G=clamp(v.fan||5,3,7),R0=74,RW=[0,82,82,88,104,104,104,104],A0=-200*Math.PI/180,AS=220*Math.PI/180;let s='';const shown=new Set(),pos=new Map();
  const rad=g=>{let r=R0;for(let i=1;i<=g;i++)r+=RW[i];return r},pol=(r,a)=>[r*Math.cos(a),r*Math.sin(a)];
  const root=t.people[t.focus];shown.add(root.id);pos.set(root.id,[0,0]);
@@ -1080,7 +1085,7 @@ function sceneFan(t,ix,o){if(fanDir(t,ix)==='down')return sceneFanDown(t,ix,o);c
   for(const[p,j]of EN?[[f,i*2],[m,i*2+1]]:[[m,i*2],[f,i*2+1]]){seg(g+1,j,p,id);walk(p?.id,g+1,j)}};
  walk(root.id,0,0);
  const N=nm(root,t);s+=`<g${o.still?'':` data-pid="${root.id}" role="button" tabindex="0" aria-label="${esc(N)}"`}><circle class="edge" r="${R0-3}" fill="${c.card}" stroke="${c.acc}" stroke-width="${!o.still&&sel===root.id?4:2}"/>${root.photo?avatar(root,0,-20,34,SEX.u,'fr'+(++SID)):''}${txt(0,root.photo?34:-4,fit([root.prefix,root.given].filter(Boolean).join(' ')||N,'700 20px '+FN,124),{f:FN,z:20,w:700,c:c.ink,a:'middle'})}${txt(0,root.photo?52:20,fit(root.surname||'','700 '+(root.photo?16:20)+'px '+FN,110),{f:FN,z:root.photo?16:20,w:700,c:c.ink,a:'middle'})}${root.photo?'':txt(0,40,lifeTxt(root,v.cal==='h'?'h':'g','years'),{f:FU,z:14,c:c.soft,a:'middle'})}</g>`;
- const R=rad(o.still?Math.max(1,Math.min(G,mg)):GG);return{svg:`<g direction="${DIR}">${s}</g>`,box:[-R-20,-R-20,2*R+40,R+Math.max(R0,R*Math.sin(20*Math.PI/180))+44],shown,pos,bg:c.bg,c,dir:'up'}}
+ const R=rad(o.still?Math.max(1,Math.min(G,mg)):GG);return{svg:`<g direction="${DIR}">${s}</g>`,box:[-R-20,-R-20,2*R+40,R+Math.max(R0,R*Math.sin(20*Math.PI/180))+44],shown,pos,bg:c.bg,c,dir:'up',root:root.id}}
 
 /* ───────── ציר זמן ───────── */
 function sceneTime(t,ix,o){const v=t.view,c=theme(o.theme||v.theme),A=Object.values(t.people).filter(p=>p.birth).map(p=>({p,b:gYear(p.birth)})).sort((a,b)=>dKey(a.p.birth)-dKey(b.p.birth)),now=f2g(today()).y,shown=new Set(A.map(a=>a.p.id)),pos=new Map();
@@ -1263,7 +1268,7 @@ const stage=$('#stage'),world=$('#world');let cam={x:0,y:0,k:1},SC=null;
 const isTree=m=>['family','pedigree','descendants'].includes(m),isPic=m=>isTree(m)||m==='fan'||m==='timeline';
 const setCam=()=>{world.setAttribute('transform',`translate(${cam.x} ${cam.y}) scale(${cam.k})`);world.style.setProperty('--u',clamp(.85/cam.k,1,1.9));const p=$('#zp');if(p)p.textContent=Math.round(cam.k*100)+'%'};
 const size=()=>{const r=stage.getBoundingClientRect();return[r.width||800,r.height||500]};
-function fitView(min){const[w,h]=size(),b=SC.box;let k=Math.min((w-32)/b[2],(h-(h>500?148:96))/b[3],1.25);if(min&&T.view.mode==='timeline'){k=clamp((w-24)/b[2],.62,1.1);cam={k,x:EN?12-b[0]*k:w-12-(b[0]+b[2])*k,y:78-b[1]*k};setCam();return}const f=SC.pos.get(sel)||SC.pos.get(T.focus);if(min&&k<min&&f){cam={k:min,x:w/2-f[0]*min,y:h/2-f[1]*min};}else cam={k,x:w/2-(b[0]+b[2]/2)*k,y:h/2-(b[1]+b[3]/2)*k};setCam()}
+function fitView(min){const[w,h]=size(),b=SC.box;let k=Math.min((w-32)/b[2],(h-(h>500?148:96))/b[3],1.25);if(min&&T.view.mode==='timeline'){k=clamp((w-24)/b[2],.62,1.1);cam={k,x:EN?12-b[0]*k:w-12-(b[0]+b[2])*k,y:78-b[1]*k};setCam();return}const D=T.view.mode==='descendants',f=SC.pos.get(sel)||SC.pos.get(D?SC.root:T.focus);if(min&&k<min&&f){cam={k:min,x:w/2-f[0]*min,y:h/2-f[1]*min};if(D){const cl=(x,o,s,V,a,z)=>s*min<=V-a-z?(V+a-z-s*min)/2-o*min:clamp(x,V-z-(o+s)*min,a-o*min);cam.x=cl(cam.x,b[0],b[2],w,8,8);cam.y=cl(cam.y,b[1],b[3],h,72,h>500?124:72)}}else cam={k,x:w/2-(b[0]+b[2]/2)*k,y:h/2-(b[1]+b[3]/2)*k};setCam()}
 function zoomAt(f,x,y){const[w,h]=size();x??=w/2;y??=h/2;const k=clamp(cam.k*f,.04,4);cam.x=x-(x-cam.x)*k/cam.k;cam.y=y-(y-cam.y)*k/cam.k;cam.k=k;setCam()}
 function reveal(id){const p=SC?.pos.get(id);if(!p)return;const[w,h]=size(),low=innerWidth<=820&&!side.hidden;
  if(low){const v=side.offsetTop-stage.getBoundingClientRect().top+side.offsetParent.getBoundingClientRect().top,m=6,box=()=>{let l=1e9,t=1e9,r=-1e9,b=-1e9;const o=stage.getBoundingClientRect();for(const e of world.querySelectorAll(`[data-pid="${id}"],[data-act=add][data-id="${id}"]`)){const q=e.getBoundingClientRect();l=Math.min(l,q.left-o.left);r=Math.max(r,q.right-o.left);t=Math.min(t,q.top-o.top);b=Math.max(b,q.bottom-o.top)}return[l,t,r,b]};
@@ -1276,7 +1281,7 @@ const lively=()=>LS.get('ilan.anim')!=='0'&&!matchMedia('(prefers-reduced-motion
 let grown=false;function bloomTree(){const p=darkNow()?LP.night:LP.main,on=lively(),first=on&&!grown;grown=true;
  return`<div class="pic${on?' live':''}${first?' first':''}" aria-hidden="true">${bigTree(p,1).map((s,i)=>`<svg class="k${i}" viewBox="-285 -420 570 440">${s}</svg>`).join('')}${on?[0,1,2].map(i=>`<svg class="fall f${i}" viewBox="-2 -8 34 16">${leafP(0,0,0,30,6,p[1],p[2])}</svg>`).join(''):''}</div>`}
 // האילן נפתח מהאדם שבמרכז החוצה. אחרי עריכה או מעבר, רק מי שנוסף עכשיו מופיע בהדרגה
-function bloom(all,had){const n=SC.shown.size;if(!lively()||document.hidden||n>400)return;const c=SC.mode==='fan'?[0,0]:SC.pos.get(T.focus)||[0,0],far=id=>{const p=SC.pos.get(id)||c;return Math.hypot(p[0]-c[0],p[1]-c[1])},E=[...world.querySelectorAll('[data-pid]')].filter(e=>all||!had.has(e.dataset.pid));if(!E.length)return;
+function bloom(all,had){const n=SC.shown.size;if(!lively()||document.hidden||n>400)return;const c=SC.mode==='fan'?[0,0]:SC.pos.get(SC.root)||SC.pos.get(T.focus)||[0,0],far=id=>{const p=SC.pos.get(id)||c;return Math.hypot(p[0]-c[0],p[1]-c[1])},E=[...world.querySelectorAll('[data-pid]')].filter(e=>all||!had.has(e.dataset.pid));if(!E.length)return;
  const D=E.map(e=>far(e.dataset.pid)),mx=Math.max(1,...D),ease='cubic-bezier(.2,.8,.3,1)';E.forEach((e,i)=>e.animate([{opacity:0,transform:'translateY(12px) scale(.92)'},{opacity:1,transform:'none'}],{duration:380,delay:all?D[i]/mx*520:0,easing:ease,fill:'backwards'}));
  if(all)world.querySelectorAll('.ln').forEach(e=>e.animate([{opacity:0},{opacity:1}],{duration:520,delay:260,easing:'ease-out',fill:'backwards'}))}
 function render(o={}){const m=T.view.mode,n=Object.keys(T.people).length;document.body.classList.toggle('ro',RO);if(document.activeElement!==$('#treeName'))$('#treeName').value=T.name;$('#treeName').readOnly=RO;$('#bUndo').disabled=!hist.length;$('#bRedo').disabled=!fut.length;
@@ -1287,7 +1292,8 @@ function render(o={}){const m=T.view.mode,n=Object.keys(T.people).length;documen
   $('#look').innerHTML=(isTree(m)?`<button class="ico ghost" data-do="turn" title="${_('החלפת כיוון: לאורך או לרוחב')}" aria-label="${_('החלפת כיוון')}">${ic('turn')}</button>`:'')+(m==='fan'?`<div class="duo" role="group" aria-label="${_('מה המניפה מציגה')}">${[['down','fanDown',_('ילדים ונכדים')],['up','fanUp',_('הורים וסבים')]].map(([d,k,l])=>`<button class="ghost" data-do="${k}" aria-pressed="${SC.dir===d}">${l}</button>`).join('')}</div><button class="ico ghost" data-do="look" title="${_('עיצוב ותצוגה')}" aria-label="${_('עיצוב ותצוגה')}">${ic('look')}</button>`:`<button class="ghost" data-do="look">${ic('look')}${_('עיצוב ותצוגה')}</button>`);
   if(!$('#zp'))$('#zoom').innerHTML=`<button class="ico ghost" data-do="zin" title="${_('הגדלה (+)')}" aria-label="${_('הגדלה')}">${ic('plus')}</button><button class="ghost" id="zp" data-do="z1" title="${_('גודל מלא')}" aria-label="${_('איפוס זום')}" style="width:62px;padding:0"></button><button class="ico ghost" data-do="zout" title="${_('הקטנה (-)')}" aria-label="${_('הקטנה')}">${ic('minus')}</button><button class="ico ghost" data-do="fit" title="${_('התאמה למסך (0)')}" aria-label="${_('התאמה למסך')}">${ic('fit')}</button>`;setCam()}
  else{$('#view').style.background='';m==='list'?list():insights()}status()}
-function status(){const m=T.view.mode,e=$('#status'),n=Object.keys(T.people).length;if(!n||!isPic(T.view.mode)){e.hidden=true;return}e.hidden=false;const s=[...SC.shown].filter(x=>T.people[x]).length;e.innerHTML=`<span>${s<n?(m==='descendants'?_('רק צאצאים: {0} מתוך {1}',s,n):m==='fan'&&SC.dir==='down'?_('רק צאצאים ובני זוג: {0} מתוך {1}',s,n):m==='fan'||m==='pedigree'?_('רק הורים וסבים: {0} מתוך {1}',s,n):_('מוצגים {0} מתוך {1}',s,n)):n===1?_('אדם אחד'):_('{0} בני משפחה',n)}${RO?'':saveBad?_(' · לא נשמר'):''}</span>${s<n&&m!=='timeline'?`<button data-do="widest">${m==='family'?_('להרחיב'):_('כל המשפחה')}</button>`:''}`}
+const short=id=>P(id).given||full(P(id)),pairName=id=>{const s=IX.as[id].map(u=>other(u,id)).filter(x=>x&&T.people[x]);return s.length===1?_('{0} ו{1}',short(id),short(s[0])):short(id)};
+function status(){const m=T.view.mode,e=$('#status'),n=Object.keys(T.people).length;if(!n||!isPic(T.view.mode)){e.hidden=true;return}e.hidden=false;const s=[...SC.shown].filter(x=>T.people[x]).length;e.innerHTML=`<span>${s<n?(m==='descendants'||m==='fan'&&SC.dir==='down'?_('הצאצאים של {0}: {1} מתוך {2}',esc(pairName(SC.root)),s,n):m==='fan'||m==='pedigree'?_('ההורים והסבים של {0}: {1} מתוך {2}',esc(short(SC.root)),s,n):_('מוצגים {0} מתוך {1}',s,n)):n===1?_('אדם אחד'):_('{0} בני משפחה',n)}${RO?'':saveBad?_(' · לא נשמר'):''}</span>${m==='descendants'&&T.view.top&&s<n&&descRoot(T,IX,1)!==SC.root?`<button data-do="topAuto">${_('לראש המשפחה')}</button>`:s<n&&m!=='timeline'?`<button data-do="widest">${m==='family'?_('להרחיב'):_('כל המשפחה')}</button>`:''}`}
 function widest(){const best={n:0};const v={...T.view,up:9,down:9,coll:true,mode:'family'};const ids=Object.keys(T.people);const lim=ids.length>500?ids.filter((_,i)=>i%Math.ceil(ids.length/300)===0):ids;for(const id of lim){const L=layout(T,IX,id,{kind:'family',W:212,GC:38,GX:24,GB:50,up:9,down:9,coll:true}),n=new Set(L.nodes.map(x=>x.p)).size;if(n>best.n||(n===best.n&&id===T.focus)){best.n=n;best.id=id}}T.view=v;T.fold={};T.focus=best.id;save();render({fit:1,full:1});if(best.n<ids.length)toast(_('זהו המבט הרחב ביותר: {0} מתוך {1}. שאר הקרובים נגישים דרך תגי המספר',best.n,ids.length))}
 const pts=new Map();let drag=null,moved=false;
 stage.addEventListener('pointerdown',e=>{if(e.button)return;pts.set(e.pointerId,[e.clientX,e.clientY]);moved=pts.size>1;drag={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y};if(pts.size===2){const[a,b]=[...pts.values()];drag.d=Math.hypot(a[0]-b[0],a[1]-b[1])}});
@@ -1296,10 +1302,10 @@ addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.poi
 for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{pts.delete(e.pointerId);if(pts.size===1){const p=[...pts.values()][0];drag={x:p[0],y:p[1],cx:cam.x,cy:cam.y}}else if(!pts.size){drag=null;stage.classList.remove('drag')}});
 stage.addEventListener('wheel',e=>{e.preventDefault();const r=stage.getBoundingClientRect();if(e.ctrlKey||!e.shiftKey)zoomAt(Math.exp(-clamp(e.deltaY,-120,120)*(e.ctrlKey?.01:.0018)),e.clientX-r.left,e.clientY-r.top);else{cam.x-=e.deltaY||e.deltaX;setCam()}},{passive:false});
 function hit(e){const a=e.target.closest('[data-act]'),p=e.target.closest('[data-pid]');if(a){const id=a.dataset.id;if(a.dataset.act==='focus')focusOn(id);if(a.dataset.act==='add')addDlg(a.dataset.kind,id);if(a.dataset.act==='fold'){T.fold[id]?delete T.fold[id]:T.fold[id]=1;save();render()}}else if(p)select(p.dataset.pid);else if(sel)select(null)}
-stage.addEventListener('click',e=>{if(moved){moved=false;return}hit(e)});stage.addEventListener('dblclick',e=>{const p=e.target.closest('[data-pid]');if(p)focusOn(p.dataset.pid)});
+stage.addEventListener('click',e=>{if(moved){moved=false;return}hit(e)});stage.addEventListener('dblclick',e=>{const p=e.target.closest('[data-pid]');if(p)focusOn(p.dataset.pid,1)});
 stage.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('[data-pid],[data-act]')){e.preventDefault();hit(e)}});
 function select(id,o={}){sel=id;editing=false;if(isPic(T.view.mode))render();panel();if(id){if(o.show&&isPic(T.view.mode)){if(!SC.pos.has(id)&&T.view.mode!=='timeline')return focusOn(id);reveal(id)}else setTimeout(()=>reveal(id),0)}}
-function focusOn(id){T.focus=id;sel=id;save();if(!isPic(T.view.mode))T.view.mode='family';render({fit:1});panel()}
+function focusOn(id,own){T.view.top=own&&T.view.mode==='descendants'&&hasKids(T,IX,id)?id:'';T.focus=id;sel=id;save();if(!isPic(T.view.mode))T.view.mode='family';render({fit:1});panel();reveal(id)}
 
 /* ───────── לוח הפרטים ───────── */
 let editing=false;const side=$('#side');
@@ -1479,7 +1485,7 @@ function settingsDlg(){const mode=['light','dark'].includes(LS.get('ilan.mode'))
  $('.mid',dlg).oninput=e=>{const t=e.target;if(t.name==='sL'){if(t.value!==(EN?'en':'he'))lang()}else if(t.name==='sM')setMode(t.value);else if(t.name==='sC')setColor(t.value);else if(t.id==='sAn'){LS.set('ilan.anim',t.checked?'1':'0');grown=false;render(t.checked?{fit:1}:{})}else if(t.id==='sCal'||t.id==='sZl')def()};
  $('#sTr').onclick=()=>{shut();treesDlg()};$('#sIm').onclick=()=>{shut();$('#file').click()}}
 const setFan=d=>{T.view.fanDir=d;save();render({fit:1})};
-const DO={fanUp:()=>setFan('up'),fanDown:()=>setFan('down'),settings:settingsDlg,home,resume,lang,demo,demoEnd,kinm:()=>$('#bKin').click(),redo,first:firstDlg,import:()=>$('#file').click(),new:startNew,trees:treesDlg,help:helpDlg,look:lookDlg,widest,zin:()=>zoomAt(1.25),zout:()=>zoomAt(.8),z1:()=>zoomAt(1/cam.k),fit:()=>fitView(),unfold:()=>{T.fold={};save();render()},turn:()=>{const m=T.view.mode;T.view.hor[m]=!T.view.hor[m];save();render({fit:1})},edit:()=>{editing=true;panel()},close:closeSide,cancel:closeSide,del,merge:mergeDlg,focus:()=>focusOn(sel),savep:savePerson,photo:()=>$('#photo').click(),nophoto:()=>{draft.photo='';$('#phv').innerHTML=av({...P(sel),photo:''});$('#nop').hidden=true},addev:()=>{pullEv();draft.events.push({id:uid('e'),type:'aliya',date:null,place:'',text:''});evs()},tmpl:async()=>{try{await give(new Blob(['\ufeff'+CSVH.map(h=>h[CL]).join(',')+(EN?'\r\n1,,Abraham,Israeli,,,M,1930,Haifa,,,,,,,,,,,,2,\r\n2,,Sarah,Israeli,Levy,,F,1933,,,,,,,,,,,,,1,\r\n3,,Isaac,Israeli,,,M,12.5.1960,,,,,,,,,,,1,2,,\r\n':'\r\n1,,אברהם,ישראלי,,,ז,1930,חיפה,,,,,,,,,,,,2,\r\n2,,שרה,ישראלי,לוי,,נ,1933,,,,,,,,,,,,,1,\r\n3,,יצחק,ישראלי,,,ז,12.5.1960,,,,,,,,,,,1,2,,\r\n')],{type:'text/csv'}),_('תבנית אילן.csv'))}catch(e){toast(typeof e==='string'?e:_('ההורדה בוטלה'))}}};
+const DO={fanUp:()=>setFan('up'),fanDown:()=>setFan('down'),settings:settingsDlg,home,resume,lang,demo,demoEnd,kinm:()=>$('#bKin').click(),redo,first:firstDlg,import:()=>$('#file').click(),new:startNew,trees:treesDlg,help:helpDlg,look:lookDlg,widest,zin:()=>zoomAt(1.25),zout:()=>zoomAt(.8),z1:()=>zoomAt(1/cam.k),fit:()=>fitView(),unfold:()=>{T.fold={};save();render()},turn:()=>{const m=T.view.mode;T.view.hor[m]=!horOf(T,m);save();render({fit:1})},edit:()=>{editing=true;panel()},close:closeSide,cancel:closeSide,del,merge:mergeDlg,focus:()=>focusOn(sel,1),topAuto:()=>{T.view.top='';save();render({fit:1})},savep:savePerson,photo:()=>$('#photo').click(),nophoto:()=>{draft.photo='';$('#phv').innerHTML=av({...P(sel),photo:''});$('#nop').hidden=true},addev:()=>{pullEv();draft.events.push({id:uid('e'),type:'aliya',date:null,place:'',text:''});evs()},tmpl:async()=>{try{await give(new Blob(['\ufeff'+CSVH.map(h=>h[CL]).join(',')+(EN?'\r\n1,,Abraham,Israeli,,,M,1930,Haifa,,,,,,,,,,,,2,\r\n2,,Sarah,Israeli,Levy,,F,1933,,,,,,,,,,,,,1,\r\n3,,Isaac,Israeli,,,M,12.5.1960,,,,,,,,,,,1,2,,\r\n':'\r\n1,,אברהם,ישראלי,,,ז,1930,חיפה,,,,,,,,,,,,2,\r\n2,,שרה,ישראלי,לוי,,נ,1933,,,,,,,,,,,,,1,\r\n3,,יצחק,ישראלי,,,ז,12.5.1960,,,,,,,,,,,1,2,,\r\n')],{type:'text/csv'}),_('תבנית אילן.csv'))}catch(e){toast(typeof e==='string'?e:_('ההורדה בוטלה'))}}};
 document.addEventListener('click',e=>{const t=e.target.closest('[data-do],[data-go],[data-add],[data-uedit],[data-kidrel],[data-evdel]');if(!t)return;const d=t.dataset;if(d.do)DO[d.do]?.();else if(d.go)select(d.go,{show:1});else if(d.add)addDlg(d.add,sel);else if(d.uedit)unionDlg(d.uedit);else if(d.kidrel)kidRelDlg(d.kidrel,sel);else if(d.evdel){pullEv();draft.events.splice(+d.evdel,1);evs()}});
 document.addEventListener('change',e=>{if(e.target.id==='fDead')$('#dead').hidden=!e.target.checked});document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='pf')savePerson()});
 const q=$('#q'),qr=$('#qres');let qi=0;q.oninput=()=>{const r=q.value.trim()?match(q.value,Object.keys(T.people)):[];qi=0;qr.hidden=!q.value.trim();qr.innerHTML=r.map(optRow).join('')||`<p class="soft" style="padding:8px">${_('לא נמצאו אנשים')}</p>`;$('button',qr)?.classList.add('on')};q.onfocus=()=>q.value&&q.oninput();q.onkeydown=e=>{const b=$$('button',qr);if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();b[qi]?.classList.remove('on');qi=clamp(qi+(e.key==='ArrowDown'?1:-1),0,b.length-1);b[qi]?.classList.add('on');b[qi]?.scrollIntoView({block:'nearest'})}else if(e.key==='Enter')b[qi]?.click();else if(e.key==='Escape'){qr.hidden=true;q.blur()}};
