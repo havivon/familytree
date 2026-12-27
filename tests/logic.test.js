@@ -2,7 +2,7 @@ const {chromium}=require('playwright'),fs=require('fs');const D=require('path').
 (async()=>{const b=await chromium.launch(),c=await b.newContext({viewport:{width:1366,height:820},acceptDownloads:true}),p=await c.newPage();const E=[];p.on('pageerror',e=>E.push(e.stack));p.on('console',m=>m.type()==='error'&&E.push(m.text()));const U='file://'+require('path').resolve(__dirname,'../index.html');
 await p.goto(U);await p.waitForTimeout(900);
 // יצירה מאפס דרך הממשק
-await p.click('#bStart');await p.fill('#aG','דנה');await p.fill('#aS','כרמי');await p.locator('input[name=aSex][value=f]').check({force:true});await p.fill('#aB','ה׳ באייר תש״ח');T('זיהוי תאריך עברי',(await p.textContent('#aBH')).includes('14 במאי 1948'));await p.click('#ok');
+await p.click('#empty [data-do=first]');await p.fill('#aG','דנה');await p.fill('#aS','כרמי');await p.locator('input[name=aSex][value=f]').check({force:true});await p.fill('#aB','ה׳ באייר תש״ח');T('זיהוי תאריך עברי',(await p.textContent('#aBH')).includes('14 במאי 1948'));await p.click('#ok');
 const n=()=>p.evaluate(()=>Object.keys(window.eval('T').people).length);T('אדם ראשון',await n()===1);T('שם האילן',await p.inputValue('#treeName')==='משפחת כרמי');
 const add=async(k,g,f)=>{await p.click(`#side [data-add=${k}]`);await p.fill('#aG',g);if(f)await f();await p.click('#aOk');await p.waitForTimeout(60)};
 await add('parent','אברהם');await add('parent','שושנה');T('שני הורים באותו זוג',await p.evaluate(()=>{const u=eval('Us(T)');return u.length===1&&u[0].a&&u[0].b&&u[0].kids.length===1}));
