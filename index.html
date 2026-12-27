@@ -820,7 +820,7 @@ const hasKids=(t,ix,id)=>!!ix.as[id]?.some(u=>u.kids.some(k=>t.people[k.id]));
 // ראש תצוגת הצאצאים: מי שנבחר בלחיצה כפולה, ואם לא נבחר, האב הקדמון שממנו רואים הכי הרבה אנשים
 // ראש המשפחה: מי שיש לו הכי הרבה צאצאים באילן כולו. בשוויון, מי שנרשם קודם
 const headMemo=new WeakMap();function headOf(t,ix){if(headMemo.has(ix))return headMemo.get(ix);let best=null,bn=0;for(const id in t.people){const S=new Set([id]),Q=[id];while(Q.length)for(const u of ix.as[Q.pop()])for(const k of u.kids)if(t.people[k.id]&&!S.has(k.id)){S.add(k.id);Q.push(k.id)}if(S.size-1>bn){bn=S.size-1;best=id}}headMemo.set(ix,best);return best}
-// מי שהיה במרכז לפני שעברו ל"אבות" או ל"צאצאים" של אדם מסומן
+// מי שהיה במרכז לפני שעברו ל"אבות", ל"צאצאים" או ל"מניפה" של אדם מסומן
 let viewBack=null;
 function descRoot(t,ix,auto){const v=t.view;if(!auto&&v.top&&t.people[v.top]&&(hasKids(t,ix,v.top)||viewBack?.m==='descendants'&&viewBack.to===v.top))return v.top;let best=t.focus,bn=0;for(const[id,x]of ancestors(ix,t.focus)){if(!t.people[id]||x.n>v.down)continue;const S=new Set([id]);let a=[id];for(let g=0;a.length;g++){const nx=[];for(const p of a)for(const u of ix.as[p]){const s=other(u,p);if(s&&t.people[s])S.add(s);if(g<v.down)for(const k of u.kids)if(t.people[k.id]&&!S.has(k.id)){S.add(k.id);nx.push(k.id)}}a=nx}if(S.size>bn){bn=S.size;best=id}}return best}
 const relOf=(u,p)=>u.kids.find(k=>k.id===p)?.rel||'birth';
@@ -1338,11 +1338,11 @@ function hit(e){const a=e.target.closest('[data-act]'),p=e.target.closest('[data
 stage.addEventListener('click',e=>{if(moved){moved=false;return}hit(e)});stage.addEventListener('dblclick',e=>{const p=e.target.closest('[data-pid]');if(p)focusOn(p.dataset.pid,1)});
 stage.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.closest('[data-pid],[data-act]')){e.preventDefault();hit(e)}});
 function select(id,o={}){sel=id;editing=false;if(isPic(T.view.mode))render();panel();if(id){if(o.show&&isPic(T.view.mode)){if(!SC.pos.has(id)&&T.view.mode!=='timeline')return focusOn(id);reveal(id)}else setTimeout(()=>reveal(id),0)}}
-// מעבר תצוגה. "אבות" ו"צאצאים" מוצגות לפי מי שמסומן, וביציאה מהן חוזרים למה שהיה קודם. במעבר ישיר ביניהן נשארים עם אותו אדם
-const BYSEL={pedigree:1,descendants:1};
+// מעבר תצוגה. "אבות", "צאצאים" ו"מניפה" מוצגות לפי מי שמסומן, וביציאה מהן חוזרים למה שהיה קודם. במעבר ישיר ביניהן נשארים עם אותו אדם
+const BYSEL={pedigree:1,descendants:1,fan:1};
 function goMode(m){const b=viewBack,was=T.view.mode;if(m!==was){let who=sel&&P(sel)?sel:null;viewBack=null;
- if(b&&b.t===T&&b.m===was){if(was==='pedigree'&&T.focus===b.to&&P(b.from))T.focus=b.from;if(was==='descendants'&&T.view.top===b.to)T.view.top=b.top;if(!who&&BYSEL[m]&&P(b.to))who=b.to}
- if(who&&BYSEL[m]){viewBack={t:T,m,to:who,from:T.focus,top:T.view.top};if(m==='pedigree')T.focus=who;else T.view.top=who}}
+ if(b&&b.t===T&&b.m===was){if(was!=='descendants'&&T.focus===b.to&&P(b.from))T.focus=b.from;if(was==='descendants'&&T.view.top===b.to)T.view.top=b.top;if(!who&&BYSEL[m]&&P(b.to))who=b.to}
+ if(who&&BYSEL[m]){viewBack={t:T,m,to:who,from:T.focus,top:T.view.top};if(m==='descendants')T.view.top=who;else T.focus=who}}
  if(BYSEL[m]&&innerWidth<=820&&!editing&&sel){sel=null;panel()}  // בטלפון החלונית מכסה את האילן, אז סוגרים אותה, לפני שמודדים את השטח
  T.view.mode=m;save();render({fit:1});panel()}
 function focusOn(id,own){viewBack=null;T.view.top=own&&T.view.mode==='descendants'&&hasKids(T,IX,id)?id:'';T.focus=id;sel=id;save();if(!isPic(T.view.mode))T.view.mode='family';render({fit:1});panel();reveal(id)}
