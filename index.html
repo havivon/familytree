@@ -4,10 +4,10 @@
 <meta charset="utf-8"><script>if(location.hostname==='havivon.github.io'){var hv=document.createElement('script');hv.async=true;hv.dataset.app='familytree';hv.src='https://havivon.github.io/Havivons-apps/assets/stats.js';document.head.appendChild(hv)}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script>(function(d){var l;try{l=new URLSearchParams(location.search).get("lang");if(l){localStorage.setItem("ilan.lang",l);history.replaceState(null,"",location.pathname+location.hash)}else l=localStorage.getItem("ilan.lang")}catch(e){}if(l==="en"){d.lang="en";d.dir="ltr"}try{var c=(localStorage.getItem("ilan.color")||"").split(","),m=localStorage.getItem("ilan.mode");if(c.length===2&&c.every(isFinite)){d.style.setProperty("--h",+c[0]);d.style.setProperty("--s",+c[1])}if(m==="light"||m==="dark")d.dataset.theme=m}catch(e){}})(document.documentElement)</script>
-<title>בונה אילן היוחסין</title>
+<title>נצר · אילן יוחסין</title>
 <meta name="claude:search" content="A Hebrew, right-to-left family tree builder (אילן יוחסין, עץ משפחה). People add relatives on an interactive canvas, switch between family, ancestors, descendants, fan, timeline, list and insights views, track Hebrew and Gregorian dates, and export to PDF, PNG, SVG, GEDCOM, CSV, JSON or a standalone page. Navy bar, pale blue ground, leafy branches and white name cards; the site color is a setting.">
 <meta name="description" content="בונים אילן יוחסין בעברית ומייצאים פוסטר, ספר משפחה או קובץ. בלי הרשמה, והמידע נשאר בדפדפן שלכם.">
-<meta property="og:title" content="בונה אילן היוחסין">
+<meta property="og:title" content="נצר · אילן יוחסין">
 <meta property="og:description" content="בונים אילן יוחסין בעברית ומייצאים פוסטר, ספר משפחה או קובץ. בלי הרשמה.">
 <meta property="og:image" content="https://havivon.github.io/familytree/icon.png">
 <meta name="theme-color" content="#1f3451">
@@ -49,6 +49,7 @@ p{margin:0}
 header{background:var(--bar);color:var(--barInk);display:flex;align-items:center;gap:6px;padding:8px 16px}
 header :focus-visible,nav :focus-visible{outline-color:#fff}
 #treeName{font:700 23px/1.1 var(--name);background:none;border:0;border-bottom:1px solid transparent;color:inherit;padding:6px 4px;width:clamp(120px,24vw,320px);text-overflow:ellipsis;field-sizing:content;max-width:320px}
+#brand{display:none;font:700 26px/1.1 var(--name);padding:6px 4px}.mt #brand{display:block}.mt #treeName{display:none}
 #treeName:hover{border-bottom-color:#ffffff66}
 header button:hover{background:var(--barSoft)}header .pri:hover{background:var(--acc)}
 .find{position:relative;flex:1;max-width:360px;margin-inline:auto}
@@ -159,6 +160,7 @@ aside{position:absolute;inset:auto 0 0 0;width:auto;height:62%;z-index:20;border
 <div id="app">
 <header>
   <button id="bHome" class="edit ico" data-do="home" title="עמוד ראשי" aria-label="עמוד ראשי"></button>
+  <b id="brand">נצר</b>
   <input id="treeName" aria-label="שם האילן" maxlength="80">
   <button id="bTrees" class="edit ico" title="האילנות שלי" aria-label="האילנות שלי"></button>
   <div class="find"><input id="q" type="search" placeholder="חיפוש אדם" aria-label="חיפוש אדם" autocomplete="off"><div id="qres" class="drop" hidden></div></div>
@@ -193,6 +195,7 @@ aside{position:absolute;inset:auto 0 0 0;width:auto;height:62%;z-index:20;border
 'use strict';
 /* ───────── מילון עברית–אנגלית ───────── */
 const EN_D={
+"נצר":"Netzer",
 "רק צאצאים ובני זוג: {0} מתוך {1}":"Descendants and partners only: {0} of {1}",
 "מה המניפה מציגה":"What the fan shows",
 "ילדים ונכדים":"Children",
@@ -675,7 +678,7 @@ const EN_D={
 "הייבוא לא הצליח":"The import failed",
 "לא ניתן לקרוא את הקובץ.":"The file can’t be read.",
 "אפשר לייבא קובץ GEDCOM ‏(.ged), טבלת CSV או גיבוי JSON של האילן. האילן הפתוח לא השתנה.":"You can import a GEDCOM file (.ged), a CSV table or a JSON backup of the tree. The open tree has not changed.",
-"בונה אילן היוחסין":"Family Tree Builder",
+"נצר · אילן יוחסין":"Netzer · Family Tree",
 "צריך לפחות שני אנשים":"At least two people are needed",
 "תבנית לאקסל":"Excel template",
 "עץ לדוגמה":"Sample tree",
@@ -1453,10 +1456,10 @@ $('#file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importF
 
 /* ───────── חיבורים ───────── */
 $('.find').insertAdjacentHTML('afterbegin',ic('search'));for(const[i,n,l]of[['bHome','house'],['bTrees','trees'],['bUndo','undo'],['bRedo','redo'],['bKin','kin',_('איך קשורים?')],['bExport','out',_('ייצוא')],['bMenu','menu']])$('#'+i).innerHTML=ic(n)+(l?`<span class="lbl">${l}</span>`:'');$('#bKin').setAttribute('aria-label',_('איך קשורים?'));$('#bLang').innerHTML=ic('lang')+`<span>${EN?'עברית':'English'}</span>`;$('#bLang').lang=EN?'he':'en';
-if(EN){if(!window.ILAN_DATA)document.title=_('בונה אילן היוחסין');for(const e of $$('#app,#app *')){for(const a of['title','aria-label','placeholder'])if(e.hasAttribute(a))e.setAttribute(a,_(e.getAttribute(a)));for(const n of e.childNodes)if(n.nodeType===3&&/[א-ת]/.test(n.data))n.data=_(n.data)}}
+if(EN){if(!window.ILAN_DATA)document.title=_('נצר · אילן יוחסין');for(const e of $$('#app,#app *')){for(const a of['title','aria-label','placeholder'])if(e.hasAttribute(a))e.setAttribute(a,_(e.getAttribute(a)));for(const n of e.childNodes)if(n.nodeType===3&&/[א-ת]/.test(n.data))n.data=_(n.data)}}
 
 $('#bUndo').onclick=undo;$('#bRedo').onclick=redo;$('#bKin').onclick=()=>Object.keys(T.people).length>1?kinDlg():toast(_('צריך לפחות שני אנשים'));$('#bExport').onclick=exportDlg;$('#bTrees').onclick=treesDlg;$('#bStart').onclick=()=>startNew();
-$('#treeName').onchange=e=>{const v=e.target.value.trim()||_('המשפחה שלי');if(v!==T.name)edit(()=>T.name=v)};
+$('#brand').textContent=_('נצר');$('#treeName').onchange=e=>{const v=e.target.value.trim()||_('המשפחה שלי');if(v!==T.name)edit(()=>T.name=v)};
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-mode]');if(b){T.view.mode=b.dataset.mode;save();render({fit:1});panel();b.isConnected||$(`[data-mode="${T.view.mode}"]`).focus()}};$('#tabs').onkeydown=e=>{const d=({ArrowLeft:1,ArrowRight:-1}[e.key]||0)*RT;if(d){e.stopPropagation();const i=MODES.findIndex(m=>m[0]===T.view.mode);$$('#tabs button')[(i+d+MODES.length)%MODES.length].click()}};
 const menu=$('#menu');$('#bMenu').onclick=e=>{if(!menu.hidden){menu.hidden=true;return}menu.innerHTML=(RO?'':`<button data-do="home">${ic('house')}${_('עמוד ראשי')}</button><button data-do="new">${ic('plus')}${_('אילן חדש')}</button><button data-do="trees">${ic('trees')}${_('האילנות שלי')}</button><button data-do="import">${ic('file')}${_('ייבוא קובץ')}</button><button data-do="tmpl">${ic('down')}${_('תבנית לאקסל')}</button><button data-do="demo">${ic('trees')}${_('עץ לדוגמה')}</button><hr>`)+`<button data-do="kinm">${ic('kin')}${_('איך קשורים?')}</button><button data-do="redo" class="edit">${ic('redo')}${_('שחזור')}</button><button data-do="widest">${ic('fit')}${_('המבט הרחב ביותר')}</button><button data-do="unfold">${ic('down')}${_('פתיחת כל הענפים')}</button><button data-do="help">${ic('kin')}${_('עזרה וקיצורים')}</button>${RO?'':`<button data-do="settings">${ic('gear')}${_('הגדרות')}</button><button data-do="lang">${ic('lang')}${EN?'עברית':'English'}</button>${BY}`}`;menu.hidden=false;const r=e.currentTarget.getBoundingClientRect();menu.style.top=r.bottom+6+'px';menu.style.left=clamp(r.left,8,innerWidth-menu.offsetWidth-8)+'px';e.stopPropagation()};addEventListener('click',e=>{if(!e.target.closest('#bMenu'))menu.hidden=true;if(!e.target.closest('.find'))$('#qres').hidden=true});
 // מעבר שפה: שומרים וטוענים מחדש. הכתובת היא גיבוי לדפדפן שחוסם אחסון

@@ -4,7 +4,7 @@ const {chromium}=require('playwright'),fs=require('fs'),path=require('path');let
 const open=async(w,h,m,u=U+'?lang=en',c)=>{c=c||await b.newContext({viewport:{width:w,height:h},isMobile:m,hasTouch:m,acceptDownloads:true});const p=await c.newPage();p.on('pageerror',e=>E.push(e.stack));await p.goto(u);await p.waitForTimeout(800);return p},ev=(p,s)=>p.evaluate(s=>(0,eval)(s),s);
 // עברית שנשארה על המסך, כולל תוויות לקורא מסך. כפתור השפה מותר
 const heb=p=>p.evaluate(()=>{const o=[],H=/[\u0590-\u05ff]/;for(const e of document.querySelectorAll('body *:not(script):not(style)')){if(e.closest('[data-do=lang]'))continue;for(const a of ['title','aria-label','placeholder'])if(H.test(e.getAttribute(a)||''))o.push(a+'='+e.getAttribute(a));for(const n of e.childNodes)if(n.nodeType===3&&H.test(n.data))o.push(n.data);if(H.test(e.value||''))o.push('v='+e.value)}return[...new Set(o)].filter(x=>!/^ ?ז״ל$/.test(x))});
-const p=await open(1366,820,false);T('כיוון ושפה',await ev(p,"document.documentElement.lang+document.documentElement.dir+document.title")==='enltrFamily Tree Builder');
+const p=await open(1366,820,false);T('כיוון ושפה',await ev(p,"document.documentElement.lang+document.documentElement.dir+document.title")==='enltrNetzer · Family Tree');
 T('פתיחה בלי עברית',!(await heb(p)).length,await heb(p));T('קרדיט',(await p.textContent('#empty .by'))==='Created by Havivon');
 await p.click('#empty [data-do=demo]');let L=[];const chk=async n=>{const h=await heb(p);if(h.length)L.push(n+': '+h.slice(0,4).join(' | '))};
 for(const m of ['pedigree','descendants','fan','timeline','list','insights','family']){await p.click(`[data-mode=${m}]`);await chk(m)}
