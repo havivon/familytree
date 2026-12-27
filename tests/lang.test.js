@@ -11,7 +11,7 @@ for(const m of ['pedigree','descendants','fan','timeline','list','insights','fam
 const ids=await ev(p,'Object.keys(T.people)');for(const i of ids){await ev(p,`select('${i}')`);await chk('panel '+i)}
 await ev(p,"select('yaakov')");await ev(p,'DO.edit()');await chk('edit');await ev(p,'closeSide()');
 for(const k of ['parent','partner','child','sibling']){await ev(p,`addDlg('${k}','noam')`);await chk('add '+k);await ev(p,'shut()')}
-for(const f of ["unionDlg('u9')","kidRelDlg('u8','shira')","kinDlg()","lookDlg()","helpDlg()","treesDlg()","firstDlg()","select('noam');mergeDlg()"]){await ev(p,f);await p.waitForTimeout(60);await chk(f);await ev(p,'dlg.open&&shut()')}
+for(const f of ["unionDlg('u9')","kidRelDlg('u8','shira')","kinDlg()","lookDlg()","helpDlg()","treesDlg()","firstDlg()","listDlg()","select('noam');mergeDlg()"]){await ev(p,f);await p.waitForTimeout(60);await chk(f);await ev(p,'dlg.open&&shut()')}
 await ev(p,'select(null)');await p.click('#bMenu');await chk('menu');T('קרדיט בתפריט',await p.isVisible('#menu .by'));await p.keyboard.press('Escape');await p.click('#view',{position:{x:5,y:300}});
 await ev(p,'exportDlg()');for(const f of ['pdf','book','png','svg','print','html','ged','csv','json']){await p.check(`input[name=xf][value=${f}]`,{force:true});await p.waitForTimeout(120);await chk('export '+f)}await ev(p,'shut()');T('כל המסכים בלי עברית',!L.length,'\n'+L.join('\n'));
 T('הודעות בדיקה ומועדים',!/[\u0590-\u05ff]/.test(await ev(p,'JSON.stringify([checks(T,IX).map(c=>c.msg),upcoming(T,400).map(u=>u.txt)])')));
