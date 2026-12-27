@@ -14,3 +14,11 @@
 הגופנים Assistant ו־Frank Ruhl Libre מוטמעים בקובץ, ברישיון SIL Open Font License.
 
 </div>
+
+## English
+
+האתר זמין גם באנגלית, משמאל לימין: כפתור English בראש העמוד או בתפריט, או הקישור <https://havivon.github.io/familytree/en/>.
+
+כל הטקסטים עוברים דרך `_('טקסט בעברית')`, והתרגום נמצא במילון `EN_D` בתחילת הסקריפט שב־`index.html`. טקסט חדש צריך להיכנס גם למילון, ו־`tests/lang.test.js` נכשל אם נשארה עברית במסך האנגלי.
+
+The site is also available in English (left to right). Use the English button in the header or menu, or the link above.
